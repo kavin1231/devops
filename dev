@@ -1,0 +1,277 @@
+PART 1: POS SYSTEM OVERVIEW (Tech Stack Flow)
+
+API (Node.js) → Frontend (Angular/React) → Deployment → DevOps
+
+PART 2: BACKEND – NODE.JS (POS API)
+1️⃣ Check Environment
+node -v
+npm -v
+
+2️⃣ Initialize Project
+npm init -y
+
+3️⃣ Install Dependencies
+npm install express mongoose dotenv cors
+
+4️⃣ Create index.js
+const express = require("express");
+const mongoose = require("mongoose");
+require("dotenv").config();
+
+const app = express();
+app.use(express.json());
+
+mongoose.connect(process.env.MONGO_URL)
+  .then(() => console.log("MongoDB Connected"))
+  .catch(err => console.log(err));
+
+app.get("/test", (req, res) => {
+  res.send("POS API Running");
+});
+
+app.listen(3000, () => console.log("Server running on port 3000"));
+
+5️⃣ .env File
+MONGO_URL=mongodb://localhost:27017/pos_system_devops
+
+6️⃣ Run Backend
+node index.js
+
+PART 3: FRONTEND – ANGULAR CLIENT
+1️⃣ Check Angular Version
+ng version
+
+2️⃣ Create Angular Project
+ng new pos-system-client
+cd pos-system-client
+ng serve
+
+3️⃣ Build Project
+ng build
+
+PART 4: AWS EC2 SETUP
+1️⃣ Buy Server & Create AWS Account
+
+Launch EC2 instance (Ubuntu 24)
+
+Download .pem key
+
+PART 5: PEM FILE TRANSFER (Windows → Ubuntu VM)
+scp C:\Users\kavin\Desktop\devops-api-key.pem linuxcode@192.xxx.x.xxx:/home/linuxcode/Desktop/DEVOPS/
+
+PART 6: CONNECT TO EC2 (SSH)
+chmod 400 devops-api-key.pem
+ssh -i devops-api-key.pem ubuntu@ec2-xxxx.compute-1.amazonaws.com
+
+PART 7: INSTALL NGINX
+sudo apt update && sudo apt upgrade -y
+sudo apt install nginx -y
+sudo systemctl enable nginx
+sudo systemctl start nginx
+sudo systemctl status nginx
+
+PART 8: SECURITY GROUP RULES
+Inbound Rules
+Type	Port	Source
+SSH	22	Your IP
+HTTP	80	Anywhere
+HTTPS	443	Anywhere
+Custom TCP	3000	Anywhere
+MongoDB	27017	Anywhere
+PART 9: ELASTIC IP SETUP
+
+EC2 → Elastic IP → Allocate
+
+Associate Elastic IP with EC2 instance
+
+PART 10: INSTALL NODE, NPM, GIT ON EC2
+sudo apt install nodejs npm git -y
+node -v
+npm -v
+git -v
+
+PART 11: INSTALL MONGODB (Ubuntu 24)
+curl -fsSL https://pgp.mongodb.com/server-7.0.asc | sudo gpg -o /usr/share/keyrings/mongodb.gpg --dearmor
+echo "deb [signed-by=/usr/share/keyrings/mongodb.gpg] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/7.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb.list
+sudo apt update
+sudo apt install mongodb-org -y
+mongod --version
+sudo systemctl enable mongod
+sudo systemctl start mongod
+mongosh
+
+PART 12: CLONE GITHUB REPO (PRIVATE)
+Generate Token
+
+GitHub → Settings → Developer Settings → PAT (Classic)
+
+Clone
+git clone https://USERNAME:TOKEN@github.com/username/pos-system-devops.git
+
+PART 13: RUN NODE APP WITH PM2
+sudo npm install pm2 -g
+pm2 start index.js
+pm2 status
+
+
+✔ App runs even after terminal closes
+
+PART 14: DOMAIN + SSL (CERTBOT)
+Install Certbot
+sudo apt install certbot python3-certbot-nginx -y
+
+NGINX Config
+server {
+  listen 80;
+  server_name devstack-devops.shop www.devstack-devops.shop;
+  return 301 https://$host$request_uri;
+}
+
+server {
+  listen 443 ssl;
+  server_name devstack-devops.shop www.devstack-devops.shop;
+
+  ssl_certificate /etc/letsencrypt/live/devstack-devops.shop/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/devstack-devops.shop/privkey.pem;
+
+  location / {
+    proxy_pass http://localhost:3000;
+  }
+}
+
+Enable SSL
+sudo nginx -t
+sudo systemctl reload nginx
+sudo certbot --nginx -d devstack-devops.shop -d www.devstack-devops.shop
+sudo certbot renew --dry-run
+
+PART 15: ANGULAR DEPLOYMENT (HOSTINGER SHARED)
+
+Build Angular
+
+ng build
+
+
+Update environment URLs
+
+https://devstack-devops.shop
+
+
+Upload dist/browser via FileZilla
+
+PART 16: GIT & GITHUB BASICS
+Git
+
+Version control system
+
+Works locally
+
+GitHub
+
+Cloud repository hosting
+
+Collaboration platform
+
+Branches
+
+main
+
+developer
+
+feature branches
+
+PART 17: JAVA + SPRING BOOT CI PIPELINE
+Create Project (Spring Initializr)
+
+Java 17
+
+Maven
+
+Spring Web
+
+DevTools
+
+Controller
+@RestController
+@RequestMapping("/api/v1/tests")
+public class TestController {
+    @GetMapping
+    public String test() {
+        return "Success!..";
+    }
+}
+
+PART 18: INSTALL JAVA & MAVEN ON EC2
+sudo apt install openjdk-17-jdk maven -y
+java -version
+mvn -version
+
+PART 19: GITHUB ACTIONS – SELF HOSTED RUNNER
+./run.sh
+sudo ./svc.sh install
+sudo ./svc.sh start
+
+
+Run continuously:
+
+nohup ./run.sh &
+
+PART 20: CI PIPELINE YAML
+name: Java CI with Maven
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  build:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - run: mvn clean package
+      - run: sudo kill -9 $(sudo lsof -t -i:8081) || true
+      - run: sudo java -jar target/pipeline-0.0.1-SNAPSHOT.jar &
+
+PART 21: AGILE & DEVOPS THEORY
+DevOps Lifecycle
+Plan → Code → Build → Test → Release → Deploy → Operate → Monitor
+
+Agile Roles
+
+Product Owner
+
+Scrum Master
+
+Team
+
+Sprint
+
+1–4 weeks
+
+Deliver working software
+
+Daily Standup
+
+What I did yesterday
+
+What I will do today
+
+Blockers
+
+PART 22: GIT PRACTICE (NODE PROJECT)
+npm init -y
+git init
+git add .
+git commit -m "Initial commit"
+
+
+Add .gitignore
+
+node_modules
+.env
+
+git log --oneline
